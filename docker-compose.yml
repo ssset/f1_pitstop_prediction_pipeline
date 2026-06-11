@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  f1_pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: f1_pitstop_pipeline
+    command: bash -c "python init_db.py && python main.py"
+    volumes:
+    - ./data:/app/data
+    - ./predictions:/app/predictions
+    - ./f1_telemetry.db:/app/f1_telemetry.db
+    env_file:
+      - .env
+    restart: "no"
