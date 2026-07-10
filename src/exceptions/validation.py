@@ -2,7 +2,7 @@ from src.exceptions.base import F1StrategyException
 
 
 class ValidationException(F1StrategyException):
-    error_code = 'VALIDATION_ERROR'
+    error_code = 'VALIDATION_ERR'
 
 class EnviromentConfigError(ValidationException):
     error_code = 'ENV_CONFIG_INVALID'

@@ -2,7 +2,7 @@ from src.exceptions.base import F1StrategyException
 
 
 class ModelException(F1StrategyException):
-    error_code = 'MODEL_ERROR'
+    error_code = 'MODEL_ERR'
 
 class ModelConfigurationError(ModelException):
     error_code = 'MODEL_PARAMS_INVALID'

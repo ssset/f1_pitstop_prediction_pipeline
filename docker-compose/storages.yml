@@ -1,0 +1,21 @@
+services:
+  f1_postgres:
+    image: postgres:15-alpine
+    container_name: f1_postgres
+    restart: always
+    env_file:
+      - ../.env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_infra_data:/var/lib/postgresql/data
+    networks:
+      - f1_shared_net
+
+volumes:
+  postgres_infra_data:
+
+networks:
+  f1_shared_net:
+    name: f1_network
+    driver: bridge

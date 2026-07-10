@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  f1_pipeline:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    container_name: f1_pitstop_pipeline
+    command: bash -c "python -m src.ingest && uvicorn src.api.main:app --host 0.0.0.0 --port 8000"
+    ports:
+    - "8000:8000"
+    volumes:
+    - ../data:/app/data
+    - ../predictions:/app/predictions
+    env_file:
+      - ../.env
+    environment:
+      - POSTGRES_PORT=5432
+      - POSTGRES_HOST=f1_postgres
+    networks:
+      - f1_shared_net
+
+
+networks:
+  f1_shared_net:
+    external: true 
+    name: f1_network 

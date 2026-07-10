@@ -11,6 +11,6 @@ class F1StrategyException(Exception):
     def __str__(self) -> str:
         base_msg = f'[{self.error_code}: {self.message}]'
         if self.original_exception:
-            base_msg += f'Причина: {type(self.original_exception).__name__}: {self.original_exception}'
+            base_msg += f' {type(self.original_exception).__name__}: {self.original_exception}'
         
         return base_msg
