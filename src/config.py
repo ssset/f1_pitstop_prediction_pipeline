@@ -7,18 +7,30 @@ from src.exceptions.validation import EnviromentConfigError, FileNotFoundError
 
 class Settings(BaseSettings):
     BASE_DIR: Path = Path(__file__).resolve().parent.parent
-    DATABASE_URL: str
     CATBOOST_PARAMS_PATH: Path
     PREDICTIONS_OUTPUT_PATH: Path
     TRAIN_DATA_PATH: Path
     TEST_DATA_PATH: Path
     CAT_FEATURES: list['str']
+    MODEL_DUMP_PATH: str
+    EXTRACTOR_STATE_PATH:str
+    
+    POSTGRES_HOST: str
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_DB:str
+    POSTGRES_PORT:int
 
     model_config = SettingsConfigDict(
         env_file='.env',
         env_file_encoding='utf-8',
         extra='ignore'
     )
+
+    @property
+    def DATABASE_URL(self) -> str:
+        return f'postgresql+pg8000://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}'
+
 
     @field_validator('CATBOOST_PARAMS_PATH', "TRAIN_DATA_PATH", "TEST_DATA_PATH")
     @classmethod

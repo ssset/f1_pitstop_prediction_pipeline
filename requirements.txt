@@ -8,3 +8,7 @@ psycopg2-binary==2.9.9
 click==8.1.7
 pydantic-settings==2.3.1
 punq==0.7.0
+alembic==1.14.1
+pg8000
+fastapi
+uvicorn

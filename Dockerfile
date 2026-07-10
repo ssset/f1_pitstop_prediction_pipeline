@@ -16,9 +16,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY src/ ./src/
 COPY config/ ./config/
-COPY main.py .
-COPY init_db.py .
 
-RUN mkdir -p /app/data /app/predictions
+RUN mkdir -p /app/data /app/predictions /app/models
 
-CMD ["python", "main.py"]
+EXPOSE 8000
+
+CMD ["uvicorn", "src.api:main:app", "--host", "0.0.0.0", "--port", "8000"]

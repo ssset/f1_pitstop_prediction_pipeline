@@ -1,3 +1,7 @@
+import json
+import os
+from pathlib import Path
+
 import pandas as pd
 
 from src.exceptions.extractor import ExtractorNotTrainedException
@@ -13,6 +17,29 @@ class F1FeatureExtractor(BaseFeatureExtractor):
     def cat_features(self) -> list[str]:
         return self._cat_features
     
+
+    def save_state(self, path: Path | str) -> None:
+        if self._deg_map is None or self._tyre_map is None:
+            raise ExtractorNotTrainedException('Cannot save state. Extractor is not trained')
+
+        state = {
+            "deg_map": self._deg_map,
+            "tyre_map": self._tyre_map
+        }
+
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(state, f, indent=4, ensure_ascii=False)
+
+    def load_state(self, path: Path | str) -> None:
+        if not os.path.exists(path):
+            raise ExtractorNotTrainedException('Cannot load state. State was not saved.')
+        
+        with open(path, 'r', encoding='utf-8') as f:
+            state = json.load(f)
+        
+        self._deg_map = state['deg_map']
+        self._tyre_map = state['tyre_map']
+
     def transform(self, df: pd.DataFrame, is_train: bool = True) -> tuple[pd.DataFrame | None, pd.Series | None]:
         """
         Основной метод предобработки данных.
@@ -39,7 +66,7 @@ class F1FeatureExtractor(BaseFeatureExtractor):
             if cat in data.columns:
                 data[cat] = data[cat].astype(str).fillna('missing')
         
-        groups = data['group_id']
+        groups = data['group_id'] if 'group_id' in data.columns else None
 
         if is_train:
             cols_to_drop = ['id', 'group_id', 'pit_next_lap']

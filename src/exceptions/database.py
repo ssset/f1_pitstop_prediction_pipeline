@@ -2,7 +2,7 @@ from src.exceptions.base import F1StrategyException
 
 
 class DatabaseException(F1StrategyException):
-    error_code = "DATABASE:ERROR" 
+    error_code = "DATABASE_ERR" 
 
 
 class DatabaseConnectionError(DatabaseException):

@@ -38,6 +38,17 @@ class F1ModelPipeline:
                 message='Could not parse conf file.',
                 original_exception=csv_err
             )
+    
+    def save_model(self, model_path: Path | str, extractor_path: Path | str) -> None:
+        if self.model is None: 
+            raise ModelConfigurationError('Cannot save an untrained model!')
+        self.model.save_model(str(model_path))
+        self.feature_extractor.save_state(extractor_path)
+    
+    def load_model(self, model_path: Path | str, extractor_path: Path | str) -> None:
+        self.model = CatBoostClassifier()
+        self.model.load_model(str(model_path))
+        self.feature_extractor.load_state(extractor_path)
 
     def run_training(self):
         """Полный цикл загрузки данных и обучения модели"""
@@ -60,23 +71,38 @@ class F1ModelPipeline:
 
         train_pool = Pool(X, y, cat_features=self.feature_extractor.cat_features)
         self.model.fit(train_pool)
+        self.save_model(model_path=self.settings.MODEL_DUMP_PATH, extractor_path=self.settings.EXTRACTOR_STATE_PATH)
     
-    def run_inference(self) -> pd.DataFrame:
-        """Цикл предсказаний на новых, тестовых данных"""
+    def predict_online(self, current_lap_data: dict) -> float:
         if self.model is None:
-            raise ModelNotTrainedError('Trying to make a prediction on an untrained model!')
+            raise ModelNotTrainedError('Cannot predict data with untained model!')
         
-        raw_test_df = self.repository.get_test_data()
-        if raw_test_df.empty:
-            raise DatabaseConnectionError('Test table in database is empty.')
+        history_df = self.repository.get_driver_race_history(
+            driver=current_lap_data['driver'],
+            race=current_lap_data['race'],
+            year=int(current_lap_data['year']),
+            current_lap=int(current_lap_data['current_lap'])
+        )
+
+        current_df = pd.DataFrame([current_lap_data])
+        current_df['group_id'] = f"{current_lap_data['race']}_{current_lap_data['year']}"
+        if 'lap_time_s' in current_df.columns:
+            current_df = current_df.rename(columns={'lap_time_s': 'lap_time'})
         
-        X_test, _, _ = self.feature_extractor.transform(raw_test_df, is_train=False)
-        test_pool = Pool(X_test, cat_features=self.feature_extractor.cat_features)
-        prob = self.model.predict_proba(test_pool)[:,1]
+        combined_df = pd.concat([history_df, current_df], ignore_index=True)
 
-        submit_df = pd.DataFrame({
-            'id': raw_test_df['id'].reset_index(drop=True),
-            'PitNextLap': prob
-        })
+        last_idx = combined_df.index[-1]
+        if len(combined_df) > 1:
+            prev_idx = combined_df.index[-2]
+            combined_df.loc[last_idx, 'pitstop_previous_lag'] = combined_df.loc[prev_idx, 'pit_stop']
+            combined_df.loc[last_idx, 'laptime_self_lag'] = combined_df.loc[last_idx, 'lap_time'] - combined_df.loc[prev_idx, 'lap_time']
+        else:
+            combined_df.loc[last_idx, 'pitstop_previous_lag'] = 0
+            combined_df.loc[last_idx, 'laptime_self_lag'] = 0
+        
+        X_processed, _, _ = self.feature_extractor.transform(combined_df, is_train=False)
+        X_live = X_processed.iloc[[-1]]
+        live_pool = Pool(X_live, cat_features=self.feature_extractor.cat_features)
+        probability = self.model.predict_proba(live_pool)[0, 1]
 
-        return submit_df
+        return float(probability)
