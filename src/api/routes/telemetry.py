@@ -21,7 +21,7 @@ router = APIRouter(prefix='/telemetry', tags=['Telemetry'])
 async def predict_pit_stop(
     telemetry_in: TelemetryRequest,
     pipeline:F1ModelPipeline = Depends(get_pipeline)):
-    if not pipeline:
+    if not pipeline or pipeline.model is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail='Model is not load.'
