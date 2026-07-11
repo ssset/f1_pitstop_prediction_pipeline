@@ -12,3 +12,5 @@ alembic==1.14.1
 pg8000
 fastapi
 uvicorn
+pytest
+httpx
